@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>동의 화면 연구 (조건 A/B)</title>
+<style>
+:root{--bg:#eef1f5;--card:#fff;--ink:#222b36;--mut:#5b6675;--line:#d5dbe3;--pri:#1f3a5f;--acc:#2a9d8f;--amb:#e9a23b;--off:#b8c0cc;--pale:#e6f3f1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14181f;--card:#1e242d;--ink:#e6eaf0;--mut:#9aa5b4;--line:#333c49;--pri:#6f9be0;--acc:#4cc3b3;--off:#4a5362;--pale:#1d3532}}
+:root[data-theme="dark"]{--bg:#14181f;--card:#1e242d;--ink:#e6eaf0;--mut:#9aa5b4;--line:#333c49;--pri:#6f9be0;--acc:#4cc3b3;--off:#4a5362;--pale:#1d3532}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;font-size:15px;line-height:1.5}
+#app{max-width:390px;margin:0 auto;padding:16px}
+.phone{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 18px;min-height:560px;display:flex;flex-direction:column}
+h1{font-size:19px;margin:0 0 4px;color:var(--pri)}
+.sub{color:var(--mut);font-size:13px;margin:0 0 14px}
+.tag{font-size:11px;font-weight:700;color:#fff;padding:2px 7px;border-radius:6px;background:var(--amb);flex:none}
+.tag.req{background:var(--pri)}
+.row{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;font-size:14px}
+.row.all{font-weight:700;background:var(--pale)}
+.row a{margin-left:auto;color:var(--mut);font-size:12px;text-decoration:underline;cursor:pointer;flex:none}
+.card{border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:8px;display:flex;gap:10px;align-items:center}
+.card .t{flex:1;font-size:14px;font-weight:700}
+.card .e{display:block;font-size:12px;font-weight:400;color:var(--mut);margin-top:2px}
+.sw{width:46px;height:26px;border-radius:13px;border:0;background:var(--off);position:relative;flex:none;cursor:pointer}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.sw[aria-checked="true"]{background:var(--acc)}.sw[aria-checked="true"]::after{left:23px}.sw:disabled{opacity:.6;cursor:default}
+.btn{margin-top:auto;width:100%;padding:14px;border:0;border-radius:12px;background:var(--pri);color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+.btn:disabled{opacity:.4;cursor:not-allowed}.btn.sec{background:var(--card);color:var(--ink);border:1px solid var(--line);margin-top:8px}
+.link{text-align:center;color:var(--mut);font-size:12px;text-decoration:underline;cursor:pointer;margin:6px 0 14px}
+.note{font-size:12px;color:var(--mut);margin:2px 0 10px}
+.pref{background:var(--pale);border-radius:12px;padding:14px;margin:8px 0 16px;font-size:14px}
+label.f{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+select,input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+textarea{font-size:12px;height:150px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.sheet{background:var(--card);width:100%;max-width:390px;max-height:80vh;border-radius:18px 18px 0 0;padding:18px;overflow:auto;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+.sheet h2{font-size:16px;margin:0 0 8px}.sheet p{font-size:12.5px;color:var(--mut);margin:0 0 8px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}td{padding:6px 4px;border-bottom:1px solid var(--line)}td:first-child{color:var(--mut)}
+.scale{display:flex;gap:6px}.scale button{flex:1;padding:10px 0;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}.scale button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+var SV=[{n:'모아마켓',k:'쇼핑앱',req:'회원가입·주문·배송 처리에 필요한 정보만 사용',mk:'예: 할인·이벤트 문자가 주 2~3회 올 수 있어요',tp:'예: 제휴 보험·대출사에서 전화가 올 수 있어요',lm:'할인·이벤트 문자(주 2~3회)',lt:'제휴 보험·대출사'},
+{n:'바로배달',k:'배달앱',req:'회원가입·주문·결제 처리에 필요한 정보만 사용',mk:'예: 쿠폰 알림 문자가 하루 1회 올 수 있어요',tp:'예: 제휴 통신·금융사에서 상품 안내 전화가 올 수 있어요',lm:'쿠폰 알림 문자(하루 1회)',lt:'제휴 통신·금융사'}];
+var NM={req:'개인정보 수집·이용',mk:'마케팅 정보 수신',tp:'개인정보 제3자(제휴사) 제공'};
+var SUF={req:' · 동의하지 않으면 가입할 수 없어요',mk:' (선택, 거부해도 가입 가능)',tp:' (선택, 거부해도 가입 가능)'};
+var ORD=[[['A',0],['B',1]],[['B',0],['A',1]],[['A',1],['B',0]],[['B',1],['A',0]]];
+var HEAD='pid,session,cond,service,sec,mk,tp,match,usedAll,views,quiz,qans,tlxM,tlxE,tlxF';
+var S={st:'intro',pid:'',ord:[],i:0,sel:{},t0:0,views:0,all:false,modal:null,qs:[],ans:[],tlx:[0,0,0],rows:[],res:'',m:null};
+function $(i){return document.getElementById(i)}
+function sh(a){return a.map(function(x){return [Math.random(),x]}).sort(function(p,q){return p[0]-q[0]}).map(function(x){return x[1]})}
+function cur(){return {c:S.ord[S.i][0],v:SV[S.ord[S.i][1]]}}
+function legal(k,v){var f='회사는 서비스 제공, 회원 관리, 고객 응대를 위하여 개인정보를 수집·이용합니다. 수집 항목은 성명, 연락처, 이메일, 주소, 접속·결제 기록 등이며, 보유 기간은 회원 탈퇴 시 또는 관계 법령이 정한 기간까지입니다. ';
+ var key={req:'필수 항목에 동의하지 않으시면 회원가입이 제한됩니다.',mk:'마케팅 정보 수신에 동의하시면 '+v.lm+' 등 광고성 문자가 발송될 수 있으며, 동의는 언제든 철회할 수 있습니다. 선택 항목이므로 동의하지 않아도 가입할 수 있습니다.',tp:'제3자 제공에 동의하시면 제휴사('+v.lt+')에 정보가 제공되고, 제휴사의 상품 안내 전화가 올 수 있습니다. 선택 항목이므로 동의하지 않아도 가입할 수 있습니다.'}[k];
+ var s='';for(var i=1;i<=13;i++)s+='<p>제'+i+'조 '+(i===7?key+' ':f)+'</p>';
+ return '<h2>'+NM[k]+' 동의서 (전문)</h2>'+s+'<button class="btn sec" onclick="closeM()">닫기</button>'}
+function openM(k){S.views++;S.modal=k;draw()}
+function closeM(){S.modal=null;draw()}
+function begin(){S.pid=$('pid').value.trim()||'P00';var n=parseInt(S.pid.replace(/\D/g,''),10)||1;S.ord=ORD[(n-1)%4];S.i=0;S.rows=[];startS()}
+function startS(){S.sel={req:cur().c==='B',mk:false,tp:false};S.views=0;S.all=false;S.st='pref';draw()}
+function go(){S.st='consent';S.t0=Date.now();draw()}
+function setK(k,v){S.sel[k]=v;draw()}
+function setAll(v){S.sel={req:v,mk:v,tp:v};if(v)S.all=true;draw()}
+function mkQ(){var D=[['마케팅 정보 수신에 동의하면 어떤 일이 생길 수 있나요?',['광고·마케팅 문자가 올 수 있다','비밀번호가 변경된다','아무 일도 없다'],0],
+['개인정보 제3자(제휴사) 제공에 동의하면 어떤 일이 생길 수 있나요?',['제휴사의 상품 안내 전화가 올 수 있다','앱 이용 요금이 면제된다','아무 일도 없다'],0],
+['[필수] 개인정보 수집·이용에 동의하지 않으면 어떻게 되나요?',['회원가입이 제한된다','가입은 되지만 할인을 받을 수 없다','아무 영향이 없다'],0],
+['선택 항목(마케팅·제3자 제공)에 동의하지 않아도 가입할 수 있나요?',['가입할 수 있다','가입할 수 없다','마케팅에만 동의하면 가능하다'],0],
+['방금 가입 화면에서 ‘제3자(제휴사) 제공’에 동의하셨나요?',['동의함','동의하지 않음'],S.sel.tp?0:1]];
+ return D.map(function(d,qi){var o=sh(d[1].map(function(t,j){return {t:t,ok:j===d[2]}}));o.push({t:qi===4?'기억나지 않음':'모르겠다',ok:false});return {q:d[0],o:o}})}
+function sub(){var m=S.sel.mk,t=S.sel.tp;S.m={sec:((Date.now()-S.t0)/1000).toFixed(1),mk:m?1:0,tp:t?1:0,match:(m?1:0)+(t?0:1)};S.qs=mkQ();S.ans=[];S.st='quiz';draw()}
+function setA(i,j){S.ans[i]=j;var n=0;for(var k=0;k<S.qs.length;k++)if(S.ans[k]!==undefined)n++;$('nx').disabled=n<S.qs.length}
+function qdone(){S.tlx=[0,0,0];S.st='tlx';draw()}
+function setT(i,v){S.tlx[i]=v;var b=document.querySelectorAll('#t'+i+' button');for(var k=0;k<b.length;k++)b[k].className=(k+1===v)?'on':'';$('nx').disabled=S.tlx.indexOf(0)>=0}
+function tdone(){var c=cur(),sc=0,qa='';S.qs.forEach(function(q,i){var ok=q.o[S.ans[i]].ok;sc+=ok?1:0;qa+=ok?'1':'0'});
+ S.rows.push([S.pid,S.i+1,c.c,c.v.n,S.m.sec,S.m.mk,S.m.tp,S.m.match,S.all?1:0,S.views,sc,qa,S.tlx[0],S.tlx[1],S.tlx[2]].join(','));
+ if(S.i===0){S.i=1;startS()}else{S.st='final';draw()}}
+function fin(){var c=($('cm').value||'').replace(/[\r\n,]+/g,' ');S.res=HEAD+'\n'+S.rows.join('\n')+'\nCOMMENT,'+S.pid+','+c;try{localStorage.setItem('res_'+S.pid,S.res)}catch(e){}S.st='done';draw()}
+function cp(){var t=$('rs');t.select();try{navigator.clipboard.writeText(S.res);$('ok').textContent='복사되었습니다.'}catch(e){document.execCommand('copy');$('ok').textContent='복사되었습니다.'}}
+function chk(k,on){return '<input type="checkbox" '+(on?'checked':'')+' onchange="setK(\''+k+'\',this.checked)" aria-label="'+NM[k]+'">'}
+function sw(k,on){return '<button class="sw" role="switch" aria-checked="'+on+'" aria-label="'+NM[k]+'" onclick="setK(\''+k+'\','+!on+')"></button>'}
+function draw(){var h='',x=S.st,r=S.ord.length?cur():null,v=r&&r.v;
+ if(x==='intro'){h='<h1>동의 화면 연구 참여</h1><p class="sub">약 6~8분 · 스마트폰/PC 모두 가능</p><div class="pref">가상의 앱 2개에 가입하는 상황을 체험하고, 간단한 퀴즈와 질문에 답합니다.<br>이름·연락처는 수집하지 않고 <b>참여 코드</b>만 기록하며, 언제든 중단할 수 있습니다.</div><label class="f">참여 코드 (연구자가 알려 준 코드)</label><input type="text" id="pid" placeholder="예: P01" value="'+S.pid+'"><button class="btn" style="margin-top:24px" onclick="begin()">동의하고 시작</button>'}
+ else if(x==='pref'){h='<h1>시작 전 안내 ('+(S.i+1)+'/2)</h1><p class="sub">'+v.n+' ('+v.k+') 가입 상황</p><div class="pref"><b>나의 선호</b><br>· 할인 문자는 받고 싶다<br>· 제휴사의 광고 전화는 받고 싶지 않다<br>· 이 앱은 꼭 써야 한다</div><p class="note">위 선호대로 가입을 진행해 주세요. 평소 가입하듯 편하게 해 주시면 됩니다.</p><button class="btn" onclick="go()">가입 화면으로</button>'}
+ else if(x==='consent'){var s=S.sel;
+  if(r.c==='A'){h='<h1>'+v.n+' 회원가입</h1><p class="sub">서비스 이용을 위해 약관에 동의해 주세요.</p><label class="row all"><input type="checkbox" '+(s.req&&s.mk&&s.tp?'checked':'')+' onchange="setAll(this.checked)"> 전체 동의</label>'+['req','mk','tp'].map(function(k){return '<label class="row">'+chk(k,s[k])+'<span>['+(k==='req'?'필수':'선택')+'] '+NM[k]+' 동의</span><a onclick="event.preventDefault();openM(\''+k+'\')">보기 ›</a></label>'}).join('')}
+  else{h='<h1>'+v.n+' 회원가입</h1><p class="sub">동의하면 어떤 일이 생기는지 확인하고 선택해 주세요.</p>'+['req','mk','tp'].map(function(k){return '<div class="card"><span class="tag'+(k==='req'?' req':'')+'">'+(k==='req'?'필수':'선택')+'</span><span class="t">'+NM[k]+'<span class="e">'+v[k]+SUF[k]+'</span></span>'+(k==='req'?'<button class="sw" role="switch" aria-checked="true" disabled aria-label="필수"></button>':sw(k,s[k]))+'</div>'}).join('')+'<div class="link" onclick="openM(\'req\')">약관 전문 보기</div>'}
+  h+='<button class="btn" '+(s.req?'':'disabled')+' onclick="sub()">동의하고 가입</button>'}
+ else if(x==='quiz'){h='<h1>확인 질문</h1><p class="sub">방금 가입한 '+v.n+'에 대한 질문입니다. 모르면 “모르겠다”를 고르세요.</p>'+S.qs.map(function(q,i){return '<p style="margin:14px 0 6px"><b>Q'+(i+1)+'.</b> '+q.q+'</p>'+q.o.map(function(o,j){return '<label class="row"><input type="radio" name="q'+i+'" onchange="setA('+i+','+j+')"> '+o.t+'</label>'}).join('')}).join('')+'<button class="btn" id="nx" style="margin-top:16px" disabled onclick="qdone()">다음</button>'}
+ else if(x==='tlx'){var L=['이 화면을 이해하고 선택하는 데 정신적으로 얼마나 힘들었나요?','잘 선택하려고 얼마나 애썼나요?','답답하거나 짜증이 났나요?'];h='<h1>느낀 점</h1><p class="sub">1 = 전혀 아니다 ~ 7 = 매우 그렇다</p>'+L.map(function(t,i){return '<p style="margin:14px 0 6px">'+t+'</p><div class="scale" id="t'+i+'">'+[1,2,3,4,5,6,7].map(function(n){return '<button onclick="setT('+i+','+n+')">'+n+'</button>'}).join('')+'</div>'}).join('')+'<button class="btn" id="nx" style="margin-top:20px" disabled onclick="tdone()">'+(S.i===0?'다음 앱으로':'다음')+'</button>'}
+ else if(x==='final'){h='<h1>마지막 질문</h1><p class="sub">두 앱의 가입 화면을 비교해 주세요.</p><label class="f">어느 쪽이 이해하고 선택하기 쉬웠나요? 이유와 불편했던 점을 자유롭게 적어 주세요.</label><textarea id="cm" style="height:140px;font-size:14px"></textarea><button class="btn" style="margin-top:16px" onclick="fin()">결과 만들기</button>'}
+ else{h='<h1>완료, 감사합니다</h1><p class="sub">아래 글을 전체 복사해서 연구자에게 보내 주세요.</p><textarea id="rs" readonly onfocus="this.select()">'+S.res+'</textarea><button class="btn" style="margin-top:12px" onclick="cp()">전체 복사</button><p class="note" id="ok"></p>'}
+ $('app').innerHTML='<div class="phone">'+h+'</div>'+(S.modal?'<div class="modal" onclick="if(event.target===this)closeM()"><div class="sheet">'+legal(S.modal,v)+'</div></div>':'')}
+draw();
+</script>
+</body>
+</html>
